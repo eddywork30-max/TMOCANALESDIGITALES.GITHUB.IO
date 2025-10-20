@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Visualización de Tiempos de Agentes</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Estilos CSS básicos para la página web */
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f4f4f9;
+        }
+        .container {
+            max-width: 1000px;
+            margin: auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        .chart-section {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-around;
+        }
+        .chart-box {
+            width: 45%; /* Ajusta el ancho de los contenedores de gráficos */
+            min-width: 400px;
+            margin: 20px 0;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        h1, h2 {
+            text-align: center;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Métricas de Rendimiento de Agentes</h1>
+    
+    <div class="chart-section">
+        <div class="chart-box">
+            <h2>Tiempo de 1ra Respuesta (Minutos)</h2>
+            <canvas id="chart1raRespuesta"></canvas>
+        </div>
+
+        <div class="chart-box">
+            <h2>Tiempo de Operación (Minutos)</h2>
+            <canvas id="chartTiempoOperacion"></canvas>
+        </div>
+    </div>
+    
+    <div class="chart-box" style="width: 80%; margin: 20px auto;">
+        <h2>Casos Cerrados (Productividad)</h2>
+        <canvas id="chartCasosCerrados"></canvas>
+    </div>
+    
+</div>
+
+<script>
+    // --- 1. DATOS DE TU TABLA ---
+    const agentes = [
+        'Brandon Coché', 'Darlee Perez', 'Marek Cajtuna', 'María Alejandra Escobar', 
+        'Patricia Lux', 'Anabella Herrera', 'Kluivert Carrillo', 'Yeimy Cruz'
+    ];
+
+    // Convertidos manualmente de M:SS a minutos decimales para graficar
+    // Ejemplo: 35:46 ≈ 35.77 min
+    const tiempo1raRespuesta = [35.77, 34.12, 17.97, 15.12, 10.78, 10.67, 5.12, 3.2];
+    const tiempoOperacion = [19.10, 40.78, 23.82, 23.72, 30.38, 28.03, 26.95, 26.03];
+    const casosCerrados = [37, 7, 114, 71, 90, 89, 78, 19];
+
+    // --- 2. FUNCIONES DE UTILIDAD PARA COLORES ---
+
+    // Función para generar colores basados en el rendimiento (verde=mejor, rojo=peor)
+    function generateTimeColors(data, isLowerBetter) {
+        const minVal = Math.min(...data);
+        const maxVal = Math.max(...data);
+        return data.map(value => {
+            let ratio = (value - minVal) / (maxVal - minVal);
+            if (!isLowerBetter) {
+                // Invertir la escala para Casos Cerrados (donde más es mejor)
+                ratio = 1 - ratio; 
+            }
+            // Usar HSL para una transición de color más suave
+            // Tono: 0 (rojo) a 120 (verde)
+            const hue = isLowerBetter ? (1 - ratio) * 120 : ratio * 120;
+            return `hsl(${hue}, 70%, 50%)`;
+        });
+    }
+
+    // --- 3. CONFIGURACIÓN Y CREACIÓN DE GRÁFICOS ---
+
+    // Gráfico 1: Tiempo de 1ra Respuesta
+    new Chart(document.getElementById('chart1raRespuesta'), {
+        type: 'bar',
+        data: {
+            labels: agentes,
+            datasets: [{
+                label: 'Tiempo (Minutos)',
+                data: tiempo1raRespuesta,
+                // Colores: Lower is Better (Sí)
+                backgroundColor: generateTimeColors(tiempo1raRespuesta, true), 
+                borderColor: generateTimeColors(tiempo1raRespuesta, true),
+                borderWidth: 1
+            }]
+        },
+        options: {
+            indexAxis: 'y', // Barras horizontales
+            scales: {
+                x: { beginAtZero: true },
+                y: { title: { display: true, text: 'Agente' } }
+            },
+            plugins: {
+                legend: { display: false },
+                title: { display: true, text: 'Tiempo en Minutos (Menor es Mejor)' }
+            }
+        }
+    });
+    
+    // Gráfico 2: Tiempo de Operación
+    new Chart(document.getElementById('chartTiempoOperacion'), {
+        type: 'bar',
+        data: {
+            labels: agentes,
+            datasets: [{
+                label: 'Tiempo (Minutos)',
+                data: tiempoOperacion,
+                // Colores: Lower is Better (Sí)
+                backgroundColor: generateTimeColors(tiempoOperacion, true),
+                borderColor: generateTimeColors(tiempoOperacion, true),
+                borderWidth: 1
+            }]
+        },
+        options: {
+            indexAxis: 'y', // Barras horizontales
+            scales: {
+                x: { beginAtZero: true },
+                y: { title: { display: true, text: 'Agente' } }
+            },
+            plugins: {
+                legend: { display: false },
+                title: { display: true, text: 'Tiempo en Minutos (Menor es Mejor)' }
+            }
+        }
+    });
+    
+    // Gráfico 3: Casos Cerrados
+    new Chart(document.getElementById('chartCasosCerrados'), {
+        type: 'bar',
+        data: {
+            labels: agentes,
+            datasets: [{
+                label: 'Casos Cerrados',
+                data: casosCerrados,
+                // Colores: Lower is Better (No - Más es mejor)
+                backgroundColor: generateTimeColors(casosCerrados, false), 
+                borderColor: generateTimeColors(casosCerrados, false),
+                borderWidth: 1
+            }]
+        },
+        options: {
+            scales: {
+                y: { beginAtZero: true, title: { display: true, text: 'Casos' } },
+                x: { title: { display: true, text: 'Agente' } }
+            },
+            plugins: {
+                legend: { display: false },
+                title: { display: true, text: 'Cantidad de Casos (Mayor es Mejor)' }
+            }
+        }
+    });
+
+</script>
+
+</body>
+</html>
